@@ -1,0 +1,33 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '23 5 * * 1' # new versions of Ansible
+
+permissions:
+  contents: read
+
+jobs:
+  collection:
+    strategy:
+      fail-fast: false
+      matrix:
+        ansible: ['2.18', '2.20', '2.22']
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ansible_collections/arabybot/notify
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: ansible_collections/arabybot/notify
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: pip install "ansible-core~=${{ matrix.ansible }}.0"
+      - run: ansible-test sanity --docker --color
+      - run: ansible-test units --docker --color
+      - run: ansible-test integration --docker --color
+      - run: ansible-galaxy collection build
